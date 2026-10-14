@@ -1,5 +1,6 @@
 import { Difficulty, DIFFICULTY_CONFIGS, GameMode, PowerUpType, BALLOON_COLORS } from './types';
 import { generateEquation } from './mathGenerator';
+import { getLevelConfig, calculateStars, saveUnlockedLevel, saveLevelStars } from './levelData';
 import {
   playPopCorrect,
   playPopWrong,
@@ -122,20 +123,27 @@ export class GameEngine2D {
   public highScore: number = 0;
   public difficulty: Difficulty = 'medium';
   public mode: GameMode = 'classic';
-  public state: 'MENU' | 'PLAYING' | 'GAMEOVER' = 'MENU';
+  public state: 'MENU' | 'PLAYING' | 'GAMEOVER' | 'LEVELCOMPLETE' = 'MENU';
   public canRevive: boolean = true;
   public keyboardTargetId: string | null = null;
+
+  // Campaign 100+ Levels Mode
+  public campaignLevel: number = 1;
+  public targetLies: number = 5;
+  public levelLiesPopped: number = 0;
 
   // Power ups
   public freezeUntil: number = 0;
   public doubleUntil: number = 0;
 
   // Callbacks
-  public onStateChange?: (state: 'MENU' | 'PLAYING' | 'GAMEOVER') => void;
+  public onStateChange?: (state: 'MENU' | 'PLAYING' | 'GAMEOVER' | 'LEVELCOMPLETE') => void;
   public onScoreUpdate?: (score: number, highScore: number, level: number, combo: number) => void;
   public onLivesUpdate?: (lives: number) => void;
   public onGameOver?: (finalScore: number, isNewHigh: boolean) => void;
   public onKeyboardSelection?: (equation: string) => void;
+  public onLevelComplete?: (level: number, stars: number, score: number) => void;
+  public onLevelProgress?: (current: number, target: number) => void;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -276,6 +284,39 @@ export class GameEngine2D {
     this.onLivesUpdate?.(this.lives);
   }
 
+  public startLevel(levelNumber: number) {
+    const config = getLevelConfig(levelNumber);
+    this.campaignLevel = config.level;
+    this.targetLies = config.targetLies;
+    this.levelLiesPopped = 0;
+    this.mode = 'levels';
+    this.difficulty = 'medium';
+    this.maxLives = 3;
+    this.lives = this.maxLives;
+    this.score = 0;
+    this.level = config.level;
+    this.combo = 0;
+    this.bestCombo = 0;
+    this.balloonsPopped = 0;
+    this.canRevive = true;
+    this.freezeUntil = 0;
+    this.doubleUntil = 0;
+    this.balloons = [];
+    this.particles = [];
+    this.shockwaves = [];
+    this.scorePopups = [];
+    this.spawnTimer = 0;
+    this.balloonCounter = 0;
+    this.state = 'PLAYING';
+
+    startBackgroundMusic();
+    platformManager.getAdapter().gameplayStart?.();
+    this.onStateChange?.('PLAYING');
+    this.onScoreUpdate?.(this.score, this.highScore, this.level, this.combo);
+    this.onLivesUpdate?.(this.lives);
+    this.onLevelProgress?.(this.levelLiesPopped, this.targetLies);
+  }
+
   public pause() {
     this.isPaused = true;
     platformManager.getAdapter().gameplayStop?.();
@@ -353,8 +394,17 @@ export class GameEngine2D {
 
       this.combo++;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
-      this.score += points;
-      this.level = Math.floor(this.score / 100) + 1;
+      if (this.mode === 'levels') {
+        this.levelLiesPopped++;
+        this.onLevelProgress?.(this.levelLiesPopped, this.targetLies);
+
+        if (this.levelLiesPopped >= this.targetLies) {
+          this.handleLevelComplete();
+          return;
+        }
+      } else {
+        this.level = Math.floor(this.score / 100) + 1;
+      }
       this.balloonsPopped++;
 
       playPopCorrect(this.combo);
@@ -394,6 +444,45 @@ export class GameEngine2D {
       if (this.lives <= 0) {
         this.handleGameOver();
       }
+    }
+  }
+
+  private handleLevelComplete() {
+    this.state = 'LEVELCOMPLETE';
+    stopBackgroundMusic();
+    playCombo();
+
+    this.createVictoryConfetti();
+
+    const stars = calculateStars(this.lives, this.maxLives, this.bestCombo);
+    saveLevelStars(this.campaignLevel, stars);
+    saveUnlockedLevel(this.campaignLevel + 1);
+
+    const adapter = platformManager.getAdapter();
+    adapter.gameplayStop?.();
+    void adapter.sendScore(this.score);
+
+    this.onLevelComplete?.(this.campaignLevel, stars, this.score);
+    this.onStateChange?.('LEVELCOMPLETE');
+  }
+
+  private createVictoryConfetti() {
+    const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#eab308'];
+    for (let i = 0; i < 90; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 120 + Math.random() * 450;
+      this.particles.push({
+        x: this.width * 0.5 + (Math.random() - 0.5) * 120,
+        y: this.height * 0.45 + (Math.random() - 0.5) * 120,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 150,
+        size: 4 + Math.random() * 7,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1,
+        decay: 0.8 + Math.random() * 0.8,
+        rotation: Math.random() * Math.PI * 2,
+        rotationSpeed: (Math.random() - 0.5) * 15,
+      });
     }
   }
 
@@ -485,8 +574,12 @@ export class GameEngine2D {
   private spawnBalloon(isMenu: boolean = false) {
     const config = DIFFICULTY_CONFIGS[this.difficulty];
     const id = `b-${++this.balloonCounter}`;
-    const levelToUse = isMenu ? 1 : this.level;
-    const equation = generateEquation(levelToUse, config.lieChance);
+
+    const isLevels = this.mode === 'levels';
+    const lvlCfg = isLevels ? getLevelConfig(this.campaignLevel) : null;
+    const lieChance = lvlCfg ? lvlCfg.lieChance : config.lieChance;
+    const levelToUse = isLevels ? this.campaignLevel : (isMenu ? 1 : this.level);
+    const equation = generateEquation(levelToUse, lieChance);
     const color = BALLOON_COLORS[Math.floor(Math.random() * BALLOON_COLORS.length)];
 
     const radius = Math.min(this.width * 0.11, 46);
@@ -495,7 +588,7 @@ export class GameEngine2D {
     const baseX = minX + Math.random() * (maxX - minX);
 
     // Speed calculation
-    const baseSpeed = isMenu ? 70 : 110 + this.level * 8;
+    const baseSpeed = isMenu ? 70 : (lvlCfg ? lvlCfg.speed : 110 + this.level * 8);
     const speed = baseSpeed * (0.85 + Math.random() * 0.3);
 
     // Power-up chance
@@ -589,8 +682,14 @@ export class GameEngine2D {
     if (this.state === 'PLAYING') {
       if (!isFrozen) {
         this.spawnTimer += dt;
-        const config = DIFFICULTY_CONFIGS[this.difficulty];
-        const spawnInterval = Math.max(0.65, (config.spawnRateBase - this.level * 40) / 1000);
+        let spawnInterval = 1.0;
+        if (this.mode === 'levels') {
+          const lvlCfg = getLevelConfig(this.campaignLevel);
+          spawnInterval = lvlCfg.spawnInterval;
+        } else {
+          const config = DIFFICULTY_CONFIGS[this.difficulty];
+          spawnInterval = Math.max(0.65, (config.spawnRateBase - this.level * 40) / 1000);
+        }
         if (this.spawnTimer >= spawnInterval) {
           this.spawnTimer = 0;
           this.spawnBalloon(false);

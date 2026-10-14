@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Difficulty, DIFFICULTY_CONFIGS } from '@/game/types';
+import { getUnlockedLevel, getTotalStars, getLevelConfig } from '@/game/levelData';
 import { playButtonClick, toggleMusicMute, isMusicMuted } from '@/game/audioManager';
 import { PlatformSelectorModal } from './PlatformSelectorModal';
 import { GameLanguage, getGameLanguage, setGameLanguage, strings } from '@/game/i18n';
@@ -9,6 +10,8 @@ interface MainMenuProps {
   highScore: number;
   onStart: (difficulty: Difficulty) => void;
   onStartDaily: (difficulty: Difficulty) => void;
+  onStartLevel: (level: number) => void;
+  onOpenLevelSelect: () => void;
   onShowLeaderboard: () => void;
   onShowDailyLeaderboard: () => void;
 }
@@ -17,11 +20,13 @@ export function MainMenu({
   highScore,
   onStart,
   onStartDaily,
+  onStartLevel,
+  onOpenLevelSelect,
   onShowLeaderboard,
   onShowDailyLeaderboard,
 }: MainMenuProps) {
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('medium');
-  const [selectedMode, setSelectedMode] = useState<'classic' | 'daily'>('classic');
+  const [selectedMode, setSelectedMode] = useState<'levels' | 'classic' | 'daily'>('levels');
   const [showPlatformModal, setShowPlatformModal] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showPowerUps, setShowPowerUps] = useState(false);
@@ -37,6 +42,10 @@ export function MainMenu({
     window.addEventListener('popTheLie:locale-ready', syncHostLanguage);
     return () => window.removeEventListener('popTheLie:locale-ready', syncHostLanguage);
   }, []);
+
+  const unlockedLevel = getUnlockedLevel();
+  const totalStars = getTotalStars();
+  const currentLvlConfig = getLevelConfig(unlockedLevel);
 
   const handleMuteToggle = () => {
     playButtonClick();
@@ -83,22 +92,38 @@ export function MainMenu({
           </button>
         </div>
 
-        {/* High Score Gold Badge */}
-        <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border border-amber-400/40 backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.25)]">
-          <span className="text-lg">👑</span>
-          <div className="flex flex-col text-right">
-            <span className="text-[10px] uppercase font-bold text-amber-300/80 tracking-widest leading-none">Best Score</span>
-            <span className="font-arcade text-lg font-black text-amber-300 leading-none">{highScore}</span>
+        {/* Right Badges: Stars & High Score */}
+        <div className="flex items-center gap-2">
+          {/* Campaign Stars Badge (Opens Level Map) */}
+          <button
+            onClick={() => { playButtonClick(); onOpenLevelSelect(); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 backdrop-blur-md shadow-md active:scale-95 transition-transform"
+            title="Open 100+ Levels Map"
+          >
+            <span className="text-base">⭐</span>
+            <div className="flex flex-col text-left">
+              <span className="text-[9px] uppercase font-bold text-amber-300/80 tracking-wider leading-none">Stars</span>
+              <span className="font-arcade text-sm font-black text-amber-300 leading-none">{totalStars}/300</span>
+            </div>
+          </button>
+
+          {/* High Score Gold Badge */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border border-amber-400/40 backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.25)]">
+            <span className="text-base">👑</span>
+            <div className="flex flex-col text-right">
+              <span className="text-[9px] uppercase font-bold text-amber-300/80 tracking-wider leading-none">Best</span>
+              <span className="font-arcade text-sm font-black text-amber-300 leading-none">{highScore}</span>
+            </div>
           </div>
         </div>
       </header>
 
       {/* Center Hero: 3D Bouncy Game Title & Action Area */}
-      <main className="relative z-20 flex flex-col items-center gap-5 my-auto w-full max-w-md pointer-events-auto">
+      <main className="relative z-20 flex flex-col items-center gap-4 my-auto w-full max-w-md pointer-events-auto">
         {/* Animated 3D Arcade Logo */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wider uppercase backdrop-blur-sm animate-pulse">
-            <span>🎈</span> FAST MATH ARCADE <span>⚡</span>
+        <div className="text-center space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold tracking-wider uppercase backdrop-blur-sm animate-pulse">
+            <span>🎈</span> 100+ LEVEL MATH ARCADE <span>⚡</span>
           </div>
 
           <div className="relative inline-block select-none">
@@ -116,75 +141,139 @@ export function MainMenu({
           <p className="text-[10px] text-white/55" aria-label="Keyboard controls">← / → select · Enter / Space pop · F fullscreen</p>
         </div>
 
-        {/* Game Mode Switcher: Arcade Endless vs Daily Challenge */}
-        <div className="flex p-1 rounded-2xl bg-black/50 border border-white/15 backdrop-blur-lg w-full max-w-xs shadow-inner">
+        {/* Game Mode Switcher: 100+ Levels Campaign vs Arcade Run vs Daily Challenge */}
+        <div className="flex p-1 rounded-2xl bg-black/60 border border-white/15 backdrop-blur-lg w-full max-w-sm shadow-inner gap-1">
+          <button
+            onClick={() => { playButtonClick(); setSelectedMode('levels'); }}
+            className={`flex-1 py-2 px-2 rounded-xl font-arcade text-xs transition-all flex items-center justify-center gap-1 ${
+              selectedMode === 'levels'
+                ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-black shadow-md font-black'
+                : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <span>🗺️</span> 100+ Levels
+          </button>
           <button
             onClick={() => { playButtonClick(); setSelectedMode('classic'); }}
-            className={`flex-1 py-2 px-3 rounded-xl font-arcade text-xs transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 rounded-xl font-arcade text-xs transition-all flex items-center justify-center gap-1 ${
               selectedMode === 'classic'
                 ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-md font-bold'
                 : 'text-white/60 hover:text-white'
             }`}
           >
-            <span>⚡</span> Arcade Run
+            <span>⚡</span> Arcade
           </button>
           <button
             onClick={() => { playButtonClick(); setSelectedMode('daily'); }}
-            className={`flex-1 py-2 px-3 rounded-xl font-arcade text-xs transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 rounded-xl font-arcade text-xs transition-all flex items-center justify-center gap-1 ${
               selectedMode === 'daily'
                 ? 'bg-gradient-to-b from-amber-500 to-amber-600 text-white shadow-md font-bold'
                 : 'text-white/60 hover:text-white'
             }`}
           >
-            <span>🌍</span> Daily Quest
+            <span>🌍</span> Daily
           </button>
         </div>
 
-        {/* Difficulty Badges */}
-        <div className="grid grid-cols-3 gap-2 w-full max-w-xs">
-          {difficulties.map((diff) => {
-            const config = DIFFICULTY_CONFIGS[diff];
-            const isSelected = selectedDifficulty === diff;
-            return (
-              <button
-                key={diff}
-                onClick={() => { playButtonClick(); setSelectedDifficulty(diff); }}
-                className={`py-2 px-2 rounded-2xl border font-arcade text-xs flex flex-col items-center justify-center transition-all ${
-                  isSelected
-                    ? 'bg-white/20 border-white text-white shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105'
-                    : 'bg-black/40 border-white/10 text-white/60 hover:text-white'
-                }`}
-              >
-                <span className="text-base">{config.emoji}</span>
-                <span className="font-bold text-[11px] mt-0.5">{config.label}</span>
-                <span className="text-[9px] text-white/50">{config.lives} Lives</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Mode-Specific Content */}
+        {selectedMode === 'levels' ? (
+          <div className="w-full max-w-sm space-y-2.5">
+            {/* World Info & Map Shortcut Card */}
+            <div
+              className="p-3 rounded-2xl border flex items-center justify-between shadow-lg"
+              style={{
+                backgroundColor: `${currentLvlConfig.worldThemeColor}20`,
+                borderColor: `${currentLvlConfig.worldThemeColor}50`,
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-2xl">{currentLvlConfig.worldEmoji}</span>
+                <div>
+                  <div className="text-[10px] font-arcade text-white/60 uppercase">
+                    Stage {unlockedLevel} / 100
+                  </div>
+                  <h3 className="font-arcade text-sm font-bold text-white">
+                    {currentLvlConfig.worldName}
+                  </h3>
+                </div>
+              </div>
 
-        {/* GIANT 3D ARCADE PLAY BUTTON */}
-        <button
-          onClick={() => {
-            playButtonClick();
-            if (selectedMode === 'daily') {
-              onStartDaily(selectedDifficulty);
-            } else {
-              onStart(selectedDifficulty);
-            }
-          }}
-          className="w-full max-w-xs py-4 px-8 rounded-3xl arcade-btn-green font-arcade text-2xl font-black text-white tracking-wider flex items-center justify-center gap-3 animate-pulse hover:scale-105 active:scale-95 transition-all shadow-2xl"
-        >
-          <span className="text-3xl">▶</span>
-          <span>START GAME</span>
-        </button>
+              <button
+                onClick={() => { playButtonClick(); onOpenLevelSelect(); }}
+                className="py-1 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/20 text-white font-arcade text-[11px] font-bold transition-transform"
+              >
+                🗺️ Map
+              </button>
+            </div>
+
+            {/* GIANT PLAY LEVEL BUTTON */}
+            <button
+              onClick={() => {
+                playButtonClick();
+                onStartLevel(unlockedLevel);
+              }}
+              className="w-full py-4 px-6 rounded-3xl arcade-btn-green font-arcade text-xl sm:text-2xl font-black text-white tracking-wider flex items-center justify-center gap-3 animate-pulse hover:scale-105 active:scale-95 transition-all shadow-2xl"
+            >
+              <span className="text-2xl">▶</span>
+              <span>PLAY LEVEL {unlockedLevel}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Difficulty Badges */}
+            <div className="grid grid-cols-3 gap-2 w-full max-w-xs">
+              {difficulties.map((diff) => {
+                const config = DIFFICULTY_CONFIGS[diff];
+                const isSelected = selectedDifficulty === diff;
+                return (
+                  <button
+                    key={diff}
+                    onClick={() => { playButtonClick(); setSelectedDifficulty(diff); }}
+                    className={`py-2 px-2 rounded-2xl border font-arcade text-xs flex flex-col items-center justify-center transition-all ${
+                      isSelected
+                        ? 'bg-white/20 border-white text-white shadow-[0_0_15px_rgba(255,255,255,0.3)] scale-105'
+                        : 'bg-black/40 border-white/10 text-white/60 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-base">{config.emoji}</span>
+                    <span className="font-bold text-[11px] mt-0.5">{config.label}</span>
+                    <span className="text-[9px] text-white/50">{config.lives} Lives</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* GIANT 3D ARCADE PLAY BUTTON */}
+            <button
+              onClick={() => {
+                playButtonClick();
+                if (selectedMode === 'daily') {
+                  onStartDaily(selectedDifficulty);
+                } else {
+                  onStart(selectedDifficulty);
+                }
+              }}
+              className="w-full max-w-xs py-4 px-8 rounded-3xl arcade-btn-green font-arcade text-2xl font-black text-white tracking-wider flex items-center justify-center gap-3 animate-pulse hover:scale-105 active:scale-95 transition-all shadow-2xl"
+            >
+              <span className="text-3xl">▶</span>
+              <span>START {selectedMode === 'daily' ? 'QUEST' : 'GAME'}</span>
+            </button>
+          </>
+        )}
       </main>
 
       {/* Bottom Arcade Control Toolbar */}
-      <footer className="relative z-20 w-full max-w-md flex items-center justify-center gap-3 pt-2 pointer-events-auto">
+      <footer className="relative z-20 w-full max-w-md flex items-center justify-center gap-2 pt-2 pointer-events-auto">
+        <button
+          onClick={() => { playButtonClick(); onOpenLevelSelect(); }}
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-400/30 backdrop-blur-md text-amber-300 font-arcade text-xs flex items-center justify-center gap-1 shadow-lg transition-transform"
+        >
+          <span>🗺️</span> 100+ Levels
+        </button>
+
         <button
           onClick={() => { playButtonClick(); onShowLeaderboard(); }}
-          className="flex-1 py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1.5 shadow-lg transition-transform"
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-lg transition-transform"
         >
           <span>🏆</span> Scores
         </button>
@@ -198,21 +287,21 @@ export function MainMenu({
 
         <button
           onClick={() => { playButtonClick(); setShowHowToPlay(true); }}
-          className="flex-1 py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1.5 shadow-lg transition-transform"
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-lg transition-transform"
         >
           <span>❓</span> Rules
         </button>
 
         <button
           onClick={() => { playButtonClick(); setShowPowerUps(true); }}
-          className="flex-1 py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1.5 shadow-lg transition-transform"
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-lg transition-transform"
         >
           <span>⚡</span> Powers
         </button>
 
         <button
           onClick={() => { playButtonClick(); setShowPlatformModal(true); }}
-          className="w-11 h-10 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white flex items-center justify-center text-sm shadow-lg transition-transform"
+          className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 backdrop-blur-md text-white flex items-center justify-center text-sm shadow-lg transition-transform"
           title="Platform / Settings"
         >
           <span>⚙️</span>

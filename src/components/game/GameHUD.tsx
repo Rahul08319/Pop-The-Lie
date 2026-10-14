@@ -30,12 +30,29 @@ export function GameHUD({ gameState, onPause }: GameHUDProps) {
             </div>
             <div className="w-px h-6 bg-white/15" />
             <div className="flex flex-col">
-              <span className="text-[10px] font-arcade font-bold tracking-wider text-white/50 uppercase">Lvl</span>
+              <span className="text-[10px] font-arcade font-bold tracking-wider text-white/50 uppercase">
+                {gameState.mode === 'levels' ? 'Level' : 'Lvl'}
+              </span>
               <span className="font-arcade text-xl font-black text-white leading-none">
-                {gameState.level}
+                {gameState.mode === 'levels' ? (gameState.campaignLevel || gameState.level) : gameState.level}
               </span>
             </div>
           </div>
+
+          {/* Level Progress Target (when in Campaign 100+ Levels mode) */}
+          {gameState.mode === 'levels' && (
+            <div className="apple-card px-3 py-1.5 rounded-full flex items-center gap-2 border border-amber-400/40 bg-black/40 backdrop-blur-xl shadow-lg">
+              <span className="text-xs">🎯</span>
+              <div className="flex flex-col">
+                <span className="text-[9px] font-arcade font-bold tracking-wider text-amber-300 uppercase">
+                  Goal
+                </span>
+                <span className="font-arcade text-xs font-black text-white leading-none">
+                  {gameState.levelLiesPopped || 0}/{gameState.targetLies || 5}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Dynamic Combo Badge */}
           {gameState.combo >= 2 && (
