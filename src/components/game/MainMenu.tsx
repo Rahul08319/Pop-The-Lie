@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Difficulty, DIFFICULTY_CONFIGS } from '@/game/types';
 import { getUnlockedLevel, getTotalStars, getLevelConfig } from '@/game/levelData';
-import { playButtonClick, toggleMusicMute, isMusicMuted } from '@/game/audioManager';
+import { playButtonClick } from '@/game/audioManager';
 import { PlatformSelectorModal } from './PlatformSelectorModal';
 import { GameLanguage, getGameLanguage, setGameLanguage, strings } from '@/game/i18n';
 import { ACHIEVEMENTS, getUnlockedAchievements } from '@/game/achievements';
@@ -30,7 +30,6 @@ export function MainMenu({
   const [showPlatformModal, setShowPlatformModal] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showPowerUps, setShowPowerUps] = useState(false);
-  const [muted, setMuted] = useState(isMusicMuted());
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [language, setLanguage] = useState<GameLanguage>(getGameLanguage);
   const [showAchievements, setShowAchievements] = useState(false);
@@ -46,12 +45,6 @@ export function MainMenu({
   const unlockedLevel = getUnlockedLevel();
   const totalStars = getTotalStars();
   const currentLvlConfig = getLevelConfig(unlockedLevel);
-
-  const handleMuteToggle = () => {
-    playButtonClick();
-    const newMuted = toggleMusicMute();
-    setMuted(newMuted);
-  };
 
   const handleFullscreenToggle = () => {
     playButtonClick();
@@ -74,14 +67,6 @@ export function MainMenu({
       {/* Top Arcade HUD Bar */}
       <header className="relative z-20 w-full max-w-xl flex items-center justify-between pointer-events-auto">
         <div className="flex items-center gap-2">
-          {/* Sound Toggle */}
-          <button
-            onClick={handleMuteToggle}
-            className="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-90 border border-white/20 backdrop-blur-md flex items-center justify-center text-lg text-white shadow-lg transition-transform"
-            title={muted ? 'Unmute' : 'Mute'}
-          >
-            {muted ? '🔇' : '🔊'}
-          </button>
           {/* Fullscreen Toggle */}
           <button
             onClick={handleFullscreenToggle}
