@@ -1,5 +1,5 @@
 import { GameState, DIFFICULTY_CONFIGS } from '@/game/types';
-import { playButtonClick, toggleMusicMute, isMusicMuted } from '@/game/audioManager';
+import { playButtonClick } from '@/game/audioManager';
 
 interface GameHUDProps {
   gameState: GameState;
@@ -74,14 +74,6 @@ export function GameHUD({ gameState, onPause }: GameHUDProps) {
             ))}
           </div>
 
-          {/* Sound Toggle Button */}
-          <button
-            onClick={handleMuteToggle}
-            className="w-9 h-9 rounded-full bg-black/40 border border-white/15 backdrop-blur-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 active:scale-[0.92] transition-transform shadow-lg"
-            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          >
-            <span className="text-sm">{muted ? '🔇' : '🔊'}</span>
-          </button>
 
           {/* Pause Button */}
           <button
