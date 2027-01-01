@@ -26,6 +26,10 @@ describe('YouTubePlayablesAdapter & PlatformManager', () => {
         sendScore: vi.fn().mockResolvedValue(undefined),
         openYTContent: vi.fn().mockResolvedValue(undefined),
       },
+      ads: {
+        requestInterstitialAd: vi.fn().mockResolvedValue(undefined),
+        requestRewardedAd: vi.fn().mockResolvedValue(true),
+      },
       health: {
         logError: vi.fn(),
         logWarning: vi.fn(),
@@ -72,13 +76,13 @@ describe('YouTubePlayablesAdapter & PlatformManager', () => {
     expect(window.ytgame?.engagement?.sendScore).toHaveBeenCalledTimes(1);
   });
 
-  it('does not enable ad or rewarded-ad capabilities', async () => {
+  it('enables and handles interstitial and rewarded ads', async () => {
     const adapter = new YouTubePlayablesAdapter();
-    expect(adapter.capabilities.hasAds).toBe(false);
-    expect(adapter.capabilities.hasRewardedAds).toBe(false);
+    expect(adapter.capabilities.hasAds).toBe(true);
+    expect(adapter.capabilities.hasRewardedAds).toBe(true);
     await adapter.showInterstitialAd();
     const rewarded = await adapter.showRewardedAd('revive_life_123');
-    expect(rewarded).toBe(false);
+    expect(rewarded).toBe(true);
   });
 
   it('PlatformManager contains all 13 platforms and switches active target', () => {
