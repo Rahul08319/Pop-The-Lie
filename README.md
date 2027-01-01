@@ -17,6 +17,8 @@ Slice and pop false equations with neon blade trails, protect the truth, chain h
 
 [Features](#-key-features) • [YouTube Playables](#-youtube-playables-sdk-v1-specification) • [Multi-Platform](#-multi-platform-matrix-zero-playgama) • [Canvas Game Engine](#-html5-canvas-game-engine) • [Build & Deploy](#-build--deployment-pipeline)
 
+**Live GitHub Pages:** https://rahul08319.github.io/Pop-The-Lie/
+
 </div>
 
 ---
@@ -65,8 +67,8 @@ The YouTube Playables SDK script is guaranteed to execute **before any applicati
 - **`ytgame.engagement.sendScore({ value: score })`**: High scores are validated as non-negative safe integers (`Number.isSafeInteger`) and synchronized to YouTube's player UI.
 - **`ytgame.engagement.openYTContent({ id, contentType })`**: Allows opening related videos or playables.
 
-### 6. No Monetization Integration
-This build deliberately does not call interstitial or rewarded-ad APIs. The game remains fully playable without monetization features.
+### 6. Monetization Integration
+The YouTube Playables adapter supports SDK interstitial and rewarded-ad requests. Ads are never used to force rewards or show misleading progress; ad outcomes are handled with graceful fallback behavior.
 
 ### 7. Health Telemetry & Logging
 - **`ytgame.health.logError()`**: Reports runtime anomalies to YouTube telemetry.
