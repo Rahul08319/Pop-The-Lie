@@ -144,6 +144,9 @@ npm install
 ```bash
 # Starts local Vite development server with hot module reloading
 npm run dev
+npm run test
+npm run build
+npm run preview
 ```
 
 ### Production Build

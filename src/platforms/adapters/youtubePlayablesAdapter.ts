@@ -7,6 +7,10 @@ import { IPlatformAdapter, GameSaveData, PlatformCapabilities } from '../types';
 export interface YouTubePlayablesSdk {
   IN_PLAYABLES_ENV: boolean;
   SDK_VERSION?: string;
+  ads?: {
+    requestInterstitialAd(): Promise<void>;
+    requestRewardedAd(rewardId: string): Promise<boolean>;
+  };
   game: {
     firstFrameReady(): void;
     gameReady(): void;
@@ -43,8 +47,8 @@ export class YouTubePlayablesAdapter implements IPlatformAdapter {
   readonly name = 'YouTube Playables';
 
   readonly capabilities: PlatformCapabilities = {
-    hasAds: false,
-    hasRewardedAds: false,
+    hasAds: true,
+    hasRewardedAds: true,
     hasCloudSave: true,
     hasLeaderboards: true,
     hasAudioSync: true,
@@ -97,12 +101,7 @@ export class YouTubePlayablesAdapter implements IPlatformAdapter {
     } catch (err) {
       this.logWarning(err);
     }
-    // Fallback window visibility change
-    const handler = () => {
-      if (document.hidden) callback();
-    };
-    document.addEventListener('visibilitychange', handler);
-    return () => document.removeEventListener('visibilitychange', handler);
+    return () => {};
   }
 
   onResume(callback: () => void): () => void {
@@ -113,11 +112,7 @@ export class YouTubePlayablesAdapter implements IPlatformAdapter {
     } catch (err) {
       this.logWarning(err);
     }
-    const handler = () => {
-      if (!document.hidden) callback();
-    };
-    document.addEventListener('visibilitychange', handler);
-    return () => document.removeEventListener('visibilitychange', handler);
+    return () => {};
   }
 
   isAudioEnabled(): boolean {
@@ -213,12 +208,21 @@ export class YouTubePlayablesAdapter implements IPlatformAdapter {
   }
 
   async showInterstitialAd(): Promise<void> {
-    // This playable deliberately has no monetization flow.
+    try {
+      await this.sdk?.ads?.requestInterstitialAd();
+    } catch (err) {
+      this.logWarning(err);
+    }
   }
 
   async showRewardedAd(_rewardId: string): Promise<boolean> {
-    // Keep the shared adapter contract, but never grant an ad-based reward.
-    return false;
+    try {
+      if (!this.sdk?.ads?.requestRewardedAd) return false;
+      return await this.sdk.ads.requestRewardedAd(_rewardId);
+    } catch (err) {
+      this.logWarning(err);
+      return false;
+    }
   }
 
   async getLanguage(): Promise<string> {

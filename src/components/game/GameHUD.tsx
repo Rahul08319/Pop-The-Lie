@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { GameState, DIFFICULTY_CONFIGS } from '@/game/types';
 import { playButtonClick, toggleMusicMute, isMusicMuted } from '@/game/audioManager';
 
@@ -9,12 +8,6 @@ interface GameHUDProps {
 
 export function GameHUD({ gameState, onPause }: GameHUDProps) {
   const config = DIFFICULTY_CONFIGS[gameState.difficulty];
-  const [muted, setMuted] = useState(isMusicMuted());
-
-  const handleMuteToggle = () => {
-    const newMuted = toggleMusicMute();
-    setMuted(newMuted);
-  };
 
   return (
     <header className="absolute top-3 left-0 right-0 z-30 px-3 sm:px-6 pointer-events-none select-none">
