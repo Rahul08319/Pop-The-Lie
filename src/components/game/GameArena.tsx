@@ -11,6 +11,7 @@ import { DailyLeaderboard } from './DailyLeaderboard';
 import { submitDailyScore, hasSubmittedToday } from '@/game/dailyChallenge';
 import { useYouTubePlayables } from '@/game/youtubePlayables';
 import { AchievementId, unlockAchievements } from '@/game/achievements';
+import { LevelSelectModal } from './LevelSelectModal';
 
 export function GameArena() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -45,6 +46,7 @@ export function GameArena() {
   const [showNameInput, setShowNameInput] = useState(false);
   const [submittingDaily, setSubmittingDaily] = useState(false);
   const [keyboardAnnouncement, setKeyboardAnnouncement] = useState('');
+  const [showLevelSelect, setShowLevelSelect] = useState(false);
 
   const award = (ids: AchievementId[]) => {
     const newlyUnlocked = unlockAchievements(ids);
@@ -143,6 +145,22 @@ export function GameArena() {
     engineRef.current?.start(diff, mode);
   };
 
+  const handleStartLevel = (level: number) => {
+    setShowLevelSelect(false);
+    setGameState(prev => ({
+      ...prev,
+      mode: 'levels',
+      level,
+      score: 0,
+      combo: 0,
+      lives: 3,
+      startingLives: 3,
+      status: 'playing',
+    }));
+    setEngineState('playing');
+    engineRef.current?.startLevel(level);
+  };
+
   const handlePause = () => {
     setEngineState('paused');
     setGameState(prev => ({ ...prev, status: 'paused' }));
@@ -195,8 +213,17 @@ export function GameArena() {
           highScore={gameState.highScore}
           onStart={(diff) => handleStartGame(diff, 'classic')}
           onStartDaily={(diff) => handleStartGame(diff, 'daily')}
+          onStartLevel={handleStartLevel}
+          onOpenLevelSelect={() => setShowLevelSelect(true)}
           onShowLeaderboard={() => setShowLeaderboard(true)}
           onShowDailyLeaderboard={() => setShowDailyLeaderboard(true)}
+        />
+      )}
+
+      {showLevelSelect && (
+        <LevelSelectModal
+          onClose={() => setShowLevelSelect(false)}
+          onSelectLevel={handleStartLevel}
         />
       )}
 
