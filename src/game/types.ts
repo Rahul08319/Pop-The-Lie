@@ -17,7 +17,7 @@ export interface Balloon {
   powerUp?: PowerUpType;
 }
 
-export type GameMode = 'classic' | 'daily';
+export type GameMode = 'levels' | 'classic' | 'daily';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -75,7 +75,7 @@ export interface ActivePowerUps {
 }
 
 export interface GameState {
-  status: 'menu' | 'playing' | 'paused' | 'gameover';
+  status: 'menu' | 'playing' | 'paused' | 'gameover' | 'levelcomplete';
   score: number;
   lives: number;
   level: number;
@@ -89,6 +89,44 @@ export interface GameState {
   dailySeed: string;
   powerUps: ActivePowerUps;
   startingLives: number;
+  // Campaign Level Mode
+  campaignLevel?: number;
+  targetLies?: number;
+  levelLiesPopped?: number;
+  starsEarned?: number;
+}
+
+export interface LevelConfig {
+  level: number;
+  worldId: number;
+  worldName: string;
+  worldEmoji: string;
+  targetLies: number;
+  speed: number;
+  spawnInterval: number;
+  lieChance: number;
+  description: string;
+  mathType:
+    | 'single_add_sub'
+    | 'double_add_sub'
+    | 'multiplication'
+    | 'division'
+    | 'negative_numbers'
+    | 'mixed_arithmetic'
+    | 'order_of_operations'
+    | 'squares_and_roots'
+    | 'speed_vortex'
+    | 'grandmaster';
+}
+
+export interface WorldInfo {
+  id: number;
+  name: string;
+  emoji: string;
+  startLevel: number;
+  endLevel: number;
+  themeColor: string;
+  description: string;
 }
 
 export const BALLOON_COLORS = [
@@ -99,3 +137,8 @@ export const BALLOON_COLORS = [
   'balloon-purple',
   'balloon-orange',
 ] as const;
+
+export interface PlayablesSaveData {
+  version: 1;
+  highScore: number;
+}

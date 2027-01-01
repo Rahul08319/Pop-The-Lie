@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { GameState, Difficulty, DIFFICULTY_CONFIGS } from '@/game/types';
-import { StarField } from './StarField';
-import { playButtonClick } from '@/game/audioManager';
+import { playButtonClick, playScoreTick } from '@/game/audioManager';
 
 interface GameOverProps {
   gameState: GameState;
@@ -9,113 +8,164 @@ interface GameOverProps {
   onShowLeaderboard: () => void;
   onShowDailyLeaderboard: () => void;
   onSaveScore: () => void;
+  onQuit?: () => void;
 }
 
-export function GameOverScreen({ gameState, onRestart, onShowLeaderboard, onShowDailyLeaderboard, onSaveScore }: GameOverProps) {
+export function GameOverScreen({
+  gameState,
+  onRestart,
+  onShowLeaderboard,
+  onShowDailyLeaderboard,
+  onSaveScore,
+  onQuit,
+}: GameOverProps) {
   const isNewHighScore = gameState.score >= gameState.highScore && gameState.score > 0;
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>(gameState.difficulty);
   const [scoreSaved, setScoreSaved] = useState(false);
+  const [displayScore, setDisplayScore] = useState(0);
+
   const difficulties: Difficulty[] = ['easy', 'medium', 'hard'];
 
-  const difficultyColors: Record<Difficulty, string> = {
-    easy: 'from-accent to-accent/70 border-accent/50',
-    medium: 'from-primary to-primary/70 border-primary/50',
-    hard: 'from-secondary to-secondary/70 border-secondary/50',
-  };
+  // Animate score counting up from 0 to final score
+  useEffect(() => {
+    if (gameState.score <= 0) {
+      setDisplayScore(0);
+      return;
+    }
+    const target = gameState.score;
+    const duration = 1000;
+    const startTime = Date.now();
+
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const current = Math.floor(progress * target);
+      setDisplayScore(current);
+      playScoreTick();
+
+      if (progress >= 1) {
+        clearInterval(interval);
+      }
+    }, 40);
+
+    return () => clearInterval(interval);
+  }, [gameState.score]);
 
   return (
-    <div className="relative flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-game-sky-top to-game-sky-bottom overflow-hidden">
-      <StarField />
+    <div
+      className="fixed inset-0 w-screen h-screen overflow-hidden select-none touch-none overscroll-none bg-black/60 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 z-20"
+      onContextMenu={(e) => e.preventDefault()}
+    >
 
-      <div className="relative z-10 flex flex-col items-center gap-5 px-6">
-        <h1 className="font-game-title text-5xl md:text-7xl text-secondary drop-shadow-lg">
-          Game Over
+      {/* Header: GAME OVER */}
+      <header className="relative z-20 text-center space-y-1 pt-2 animate-spring-in">
+        <h1 className="font-arcade text-5xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-rose-400 via-red-500 to-rose-700 drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)] tracking-wider">
+          GAME OVER
         </h1>
-
-        {isNewHighScore && (
-          <div className="font-game-title text-xl text-game-score animate-pulse-glow">
-            🏆 New High Score! 🏆
+        {isNewHighScore ? (
+          <div className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/30 via-yellow-400/30 to-amber-500/30 border border-amber-400 text-amber-300 font-arcade text-xs sm:text-sm font-bold animate-pulse shadow-[0_0_20px_rgba(245,158,11,0.5)]">
+            👑 NEW ALL-TIME RECORD! 👑
           </div>
+        ) : (
+          <p className="font-arcade text-xs text-white/60">Good run! Sharpen your reflexes and try again.</p>
         )}
+      </header>
 
-        <div className="bg-card/60 backdrop-blur-md rounded-2xl p-5 min-w-[280px] border border-border">
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-semibold text-sm">Score</span>
-              <span className="font-game-title text-2xl text-game-score">{gameState.score}</span>
+      {/* Main Scoreboard Cabinet */}
+      <main className="relative z-20 w-full max-w-sm flex flex-col items-center gap-3 my-auto animate-spring-in">
+        {/* Big Score Box */}
+        <div className="w-full rounded-3xl bg-black/50 border-2 border-white/15 backdrop-blur-xl p-5 text-center shadow-2xl space-y-3">
+          <div className="flex flex-col items-center justify-center">
+            <span className="text-[11px] font-arcade uppercase font-bold text-amber-300/80 tracking-widest">
+              Final Score
+            </span>
+            <span className="font-arcade text-6xl font-black text-amber-300 drop-shadow-[0_4px_16px_rgba(245,158,11,0.6)] leading-tight">
+              {displayScore}
+            </span>
+          </div>
+
+          <div className="h-px bg-white/10 w-full" />
+
+          {/* Stats Badges */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center">
+              <span className="text-[10px] font-arcade text-white/50 uppercase font-bold">Level</span>
+              <span className="font-arcade text-lg font-bold text-white mt-0.5">{gameState.level}</span>
             </div>
-            <div className="h-px bg-border" />
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-semibold text-sm">Level</span>
-              <span className="font-game-title text-lg text-primary">{gameState.level}</span>
+            <div className="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center">
+              <span className="text-[10px] font-arcade text-white/50 uppercase font-bold">Popped</span>
+              <span className="font-arcade text-lg font-bold text-emerald-400 mt-0.5">{gameState.balloonsPopped}</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-semibold text-sm">Lies Popped</span>
-              <span className="font-game-title text-lg text-accent">{gameState.balloonsPopped}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-semibold text-sm">Best Combo</span>
-              <span className="font-game-title text-lg text-game-combo">x{gameState.bestCombo}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-semibold text-sm">Difficulty</span>
-              <span className="font-game-title text-lg">{DIFFICULTY_CONFIGS[gameState.difficulty].emoji} {DIFFICULTY_CONFIGS[gameState.difficulty].label}</span>
+            <div className="p-2.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center">
+              <span className="text-[10px] font-arcade text-white/50 uppercase font-bold">Best Streak</span>
+              <span className="font-arcade text-lg font-bold text-purple-300 mt-0.5">x{gameState.bestCombo}</span>
             </div>
           </div>
         </div>
 
-        {/* Save & Leaderboard buttons */}
-        <div className="flex gap-2">
-          {!scoreSaved && gameState.score > 0 && (
-            <button
-              onClick={() => { playButtonClick(); setScoreSaved(true); onSaveScore(); }}
-              className="font-game-title text-xs bg-game-combo/20 border border-game-combo/40 px-4 py-2 rounded-full text-game-combo hover:scale-105 active:scale-95 transition-transform"
-            >
-              💾 Save Score
-            </button>
-          )}
-          <button
-            onClick={() => { playButtonClick(); onShowLeaderboard(); }}
-            className="font-game-title text-xs bg-primary/20 border border-primary/40 px-4 py-2 rounded-full text-primary hover:scale-105 active:scale-95 transition-transform"
-          >
-            🏆 Leaderboard
-          </button>
-          <button
-            onClick={() => { playButtonClick(); onShowDailyLeaderboard(); }}
-            className="font-game-title text-xs bg-game-score/20 border border-game-score/40 px-4 py-2 rounded-full text-game-score hover:scale-105 active:scale-95 transition-transform"
-          >
-            🌍 Daily
-          </button>
-        </div>
-
-        {/* Quick difficulty change */}
-        <div className="flex gap-2">
+        {/* Quick Difficulty Pills */}
+        <div className="grid grid-cols-3 gap-2 w-full">
           {difficulties.map((diff) => {
             const config = DIFFICULTY_CONFIGS[diff];
             const isSelected = selectedDifficulty === diff;
             return (
               <button
                 key={diff}
-                onClick={() => { setSelectedDifficulty(diff); playButtonClick(); }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-game-title border transition-all ${
+                onClick={() => { playButtonClick(); setSelectedDifficulty(diff); }}
+                className={`py-1.5 px-2 rounded-2xl border font-arcade text-xs flex items-center justify-center gap-1 transition-all ${
                   isSelected
-                    ? `bg-gradient-to-b ${difficultyColors[diff]} scale-105`
-                    : 'bg-card/40 border-border/50'
+                    ? 'bg-white/20 border-white text-white shadow-md'
+                    : 'bg-black/30 border-white/10 text-white/50 hover:text-white'
                 }`}
               >
-                {config.emoji} {config.label}
+                <span>{config.emoji}</span>
+                <span className="font-bold text-[11px]">{config.label}</span>
               </button>
             );
           })}
         </div>
 
+        {/* BIG 3D PLAY AGAIN BUTTON */}
         <button
           onClick={() => { playButtonClick(); onRestart(selectedDifficulty); }}
-          className="font-game-title text-xl bg-gradient-to-r from-primary to-game-score px-10 py-3 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform"
+          className="w-full py-4 px-8 rounded-3xl arcade-btn-green font-arcade text-xl font-black text-white tracking-wider flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl"
         >
-          🔄 Play Again
+          <span>🔄</span>
+          <span>PLAY AGAIN</span>
         </button>
-      </div>
+      </main>
+
+      {/* Bottom Action Row */}
+      <footer className="relative z-20 w-full max-w-sm flex items-center justify-center gap-2 pt-2">
+        {!scoreSaved && gameState.score > 0 && (
+          <button
+            onClick={() => { playButtonClick(); setScoreSaved(true); onSaveScore(); }}
+            className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-md transition-transform"
+          >
+            <span>💾</span> Save
+          </button>
+        )}
+        <button
+          onClick={() => { playButtonClick(); onShowLeaderboard(); }}
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-md transition-transform"
+        >
+          <span>🏆</span> Scores
+        </button>
+        <button
+          onClick={() => { playButtonClick(); onShowDailyLeaderboard(); }}
+          className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-md transition-transform"
+        >
+          <span>🌍</span> Daily
+        </button>
+        {onQuit && (
+          <button
+            onClick={() => { playButtonClick(); onQuit(); }}
+            className="flex-1 py-2.5 px-2 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white font-arcade text-xs flex items-center justify-center gap-1 shadow-md transition-transform"
+          >
+            <span>🏠</span> Menu
+          </button>
+        )}
+      </footer>
     </div>
   );
 }

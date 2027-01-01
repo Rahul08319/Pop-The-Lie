@@ -1,35 +1,13 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import { useEffect } from "react";
-import { initializePlayablesSdk } from "@/game/playablesSdk";
-
-const queryClient = new QueryClient();
-const routerBasename = window.location.hostname.endsWith("github.io") ? "/pop-the-lie" : "/";
+import { GameArena } from './components/game/GameArena';
 
 const App = () => {
-  useEffect(() => {
-    void initializePlayablesSdk();
-  }, []);
-
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter basename={routerBasename}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <main
+      className="fixed inset-0 w-screen h-screen overflow-hidden select-none touch-none overscroll-none bg-[#070a13]"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <GameArena />
+    </main>
   );
 };
 
