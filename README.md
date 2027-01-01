@@ -1,73 +1,91 @@
-# Welcome to your Lovable project
+<div align="center">
 
-## Project info
+# 🎈 Pop the Lie
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+**A fast math challenge where only one rule matters: pop the wrong equation.**
 
-## How can I edit this code?
+[![Play on GitHub Pages](https://img.shields.io/badge/PLAY-NOW-ffcc00?style=for-the-badge&logo=github&logoColor=17233b)](https://rahul08319.github.io/pop-the-lie/)
+[![YouTube Playables](https://img.shields.io/badge/YOUTUBE-PLAYABLES-ff0033?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/playables_portal)
+[![License](https://img.shields.io/badge/LICENSE-MIT-2ed3a4?style=for-the-badge)](LICENSE)
 
-There are several ways of editing your application.
+</div>
 
-**Use Lovable**
+---
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## 🎮 Gameplay
 
-Changes made via Lovable will be committed automatically to this repo.
+Correct equations float upward safely. **Do not pop them.** Pop only balloons containing a false equation before they escape.
 
-**Use your preferred IDE**
+| Feature | Details |
+|:--|:--|
+| 🧠 **Three difficulties** | Easy, Medium, and Hard |
+| ⏱️ **Adaptive levels** | Faster spawning and movement as the score rises |
+| ❄️ **Freeze** | Pause the balloons for 3 seconds |
+| ❤️ **Extra life** | Recover one life |
+| ✨ **Double points** | Earn 2× score for 8 seconds |
+| 🌍 **Daily Challenge** | Same seeded challenge for every player |
+| 🏆 **Leaderboards** | Local score history and YouTube best-score reporting |
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+---
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## 🚀 Live Demo
 
-Follow these steps:
+**GitHub Pages:** https://rahul08319.github.io/pop-the-lie/
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+The page is deployed automatically whenever `main` is updated.
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+---
 
-# Step 3: Install the necessary dependencies.
-npm i
+## 🧩 YouTube Playables Integration
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+The game loads the official SDK before application code and integrates:
+
+- `ytgame.game.firstFrameReady()`
+- `ytgame.game.gameReady()`
+- `ytgame.IN_PLAYABLES_ENV`
+- `ytgame.system.isAudioEnabled()`
+- `ytgame.system.onAudioEnabledChange()`
+- `ytgame.system.onPause()` and `ytgame.system.onResume()`
+- `ytgame.game.loadData()` before `ytgame.game.saveData()`
+- `ytgame.engagement.sendScore()`
+- `ytgame.health.logError()` and `ytgame.health.logWarning()`
+- Interstitial and rewarded ad helpers
+- Forward-compatible cloud-save parsing
+- No browser Page Visibility API for Playables lifecycle handling
+
+Local development uses the SDK as a no-op and automatically falls back to `localStorage`.
+
+---
+
+## 🛠️ Development
+
+```bash
+npm install
 npm run dev
+npm run test
+npm run build
+npm run preview
 ```
 
-**Edit a file directly in GitHub**
+The production build is generated in `dist/`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+---
 
-**Use GitHub Codespaces**
+## 📦 Publishing Checklist
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Before submitting through the [YouTube Playables Portal](https://www.youtube.com/playables_portal):
 
-## What technologies are used for this project?
+1. Open the [Playables Test Suite](https://developers.google.com/youtube/gaming/playables/test_suite).
+2. Add the Playables CSP override to Chrome DevTools local overrides.
+3. Serve a production build with the SDK script loading before game code.
+4. Confirm `firstFrameReady()` fires before `gameReady()`.
+5. Confirm the main menu is fully interactive before `gameReady()`.
+6. Verify pause/save/resume callbacks and cloud-save recovery.
+7. Verify YouTube audio mute and the SDK audio callback.
+8. Verify the game at desktop and mobile viewport sizes.
+9. Package `dist/` as a playable web build and upload it in the portal.
+10. Complete the [Playables interest form](https://docs.google.com/forms/d/e/1FAIpQLSdvdQ0lgIq2369aemj1O6w8R8FwGn9O5ARRGODDDUbVINCRJQ/viewform) with a concise production summary.
 
-This project is built with:
+### Submission description
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+> Pop the Lie is a polished, mobile-friendly math balloon game for YouTube Playables. Players identify and pop wrong equations while preserving correct ones across adaptive difficulty levels, daily challenges, power-ups, score tracking, cloud saves, and YouTube SDK lifecycle, audio, score, health, and ad integrations.

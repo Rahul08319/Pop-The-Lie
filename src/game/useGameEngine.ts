@@ -2,7 +2,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { Balloon, GameState, BALLOON_COLORS, Difficulty, DIFFICULTY_CONFIGS, GameMode, PowerUpType, ActivePowerUps } from './types';
 import { generateEquation } from './mathGenerator';
 import { mulberry32, seedToInt, todaySeedString } from './rng';
-import { playPopCorrect, playPopWrong, playCombo, playGameOver, hapticPop, hapticWrong, hapticGameOver, startBackgroundMusic, stopBackgroundMusic, playPowerUp } from './audioManager';
+import { playPopCorrect, playPopWrong, playCombo, playGameOver, hapticPop, hapticWrong, hapticGameOver, startBackgroundMusic, stopBackgroundMusic, playPowerUp, unlockAudioContext } from './audioManager';
+import { savePlayablesData, sendPlayablesBestScore } from './playablesSdk';
 
 const POWERUP_SPAWN_CHANCE = 0.06; // ~6% of balloons carry a power-up
 const FREEZE_DURATION_MS = 3000;
@@ -81,6 +82,7 @@ export function useGameEngine() {
     setFloatingScores([]);
     const seed = mode === 'daily' ? todaySeedString() : '';
     initRng(mode, seed);
+    unlockAudioContext();
     const initial = getInitialState(difficulty, mode, seed);
     setGameState({ ...initial, status: 'playing', highScore: initial.highScore });
     startBackgroundMusic();
@@ -91,6 +93,7 @@ export function useGameEngine() {
   }, []);
 
   const resumeGame = useCallback(() => {
+    unlockAudioContext();
     setGameState(gs => gs.status === 'paused' ? { ...gs, status: 'playing' } : gs);
   }, []);
 
@@ -139,6 +142,8 @@ export function useGameEngine() {
 
           if (newHighScore > gs.highScore) {
             localStorage.setItem('popTheLie_highScore', String(newHighScore));
+            void savePlayablesData({ highScore: newHighScore });
+            void sendPlayablesBestScore(newHighScore);
           }
 
           playPopCorrect();

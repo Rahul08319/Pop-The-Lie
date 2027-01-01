@@ -32,6 +32,18 @@ export function GameArena() {
     }
   }, [lifeLostAt]);
 
+  useEffect(() => {
+    const handlePause = () => pauseGame();
+    const handleResume = () => resumeGame();
+
+    window.addEventListener('playables:pause', handlePause);
+    window.addEventListener('playables:resume', handleResume);
+    return () => {
+      window.removeEventListener('playables:pause', handlePause);
+      window.removeEventListener('playables:resume', handleResume);
+    };
+  }, [pauseGame, resumeGame]);
+
   const particles = useMemo(() => {
     if (lifeLostAt === 0) return [];
     return Array.from({ length: 12 }).map((_, i) => {

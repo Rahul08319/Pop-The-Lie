@@ -1,6 +1,22 @@
 // Web Audio API sound effects & haptic feedback manager
 
 let audioCtx: AudioContext | null = null;
+let systemAudioEnabled = true;
+
+export function setSystemAudioEnabled(enabled: boolean) {
+  systemAudioEnabled = enabled;
+  if (!enabled) {
+    stopBackgroundMusic();
+  } else if (audioCtx?.state === 'suspended') {
+    void audioCtx.resume();
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('playables:audio-change', ((event: CustomEvent<boolean>) => {
+    setSystemAudioEnabled(event.detail);
+  }) as EventListener);
+}
 
 function getAudioContext(): AudioContext {
   if (!audioCtx) {
@@ -12,7 +28,24 @@ function getAudioContext(): AudioContext {
   return audioCtx;
 }
 
+export function unlockAudioContext() {
+  audioUnlocked = true;
+  try {
+    const ctx = getAudioContext();
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+  } catch {
+    // Audio unavailable in this environment.
+  }
+}
+
+export function isAudioUnlocked() {
+  return audioUnlocked;
+}
+
 function playTone(frequency: number, duration: number, type: OscillatorType = 'sine', volume = 0.3) {
+  if (!systemAudioEnabled || musicMuted) return;
   try {
     const ctx = getAudioContext();
     const osc = ctx.createOscillator();
@@ -95,6 +128,7 @@ let musicPlaying = false;
 let musicOscillators: OscillatorNode[] = [];
 let musicInterval: number | null = null;
 let musicMuted = localStorage.getItem('popTheLie_musicMuted') === 'true';
+let audioUnlocked = false;
 
 const MELODY_NOTES = [
   [392, 523], [440, 554], [494, 587], [523, 659],
@@ -104,7 +138,7 @@ const MELODY_NOTES = [
 ];
 
 export function startBackgroundMusic() {
-  if (musicPlaying) return;
+  if (musicPlaying || !audioUnlocked || !systemAudioEnabled) return;
   musicPlaying = true;
 
   try {
